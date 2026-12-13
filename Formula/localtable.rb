@@ -33,8 +33,12 @@ class Localtable < Formula
     cache = buildpath/".build/ocr-cache"
     cache.mkpath
     resources.each do |item|
-      dir = (item.name == "office-js") ? cache.parent : cache
-      cp item.cached_download, dir/File.basename(item.url)
+      filename = File.basename(item.url)
+      if item.name == "office-js"
+        cp item.cached_download, cache.parent/filename
+      else
+        cp item.cached_download, cache/filename
+      end
     end
 
     # Keep SwiftPM's build configuration and --show-bin-path in sync.
@@ -42,8 +46,8 @@ class Localtable < Formula
     system "./Pane/stage.sh"
 
     (libexec/"dist/pane").install "dist/pane/stage"
-    (libexec/"Pane").install %w[configure.py manifest.xml.in new_certificate.sh check_install.py setup_third_reader.py]
-                             .map { |file| "Pane/#{file}" }
+    helpers = %w[configure.py manifest.xml.in new_certificate.sh check_install.py setup_third_reader.py]
+    (libexec/"Pane").install helpers.map { |file| "Pane/#{file}" }
     libexec.install "Install Sidebar.command", "Remove Sidebar.command"
     doc.install "THIRD_PARTY_NOTICES.md", "docs/INSTALL.md"
 
@@ -51,7 +55,6 @@ class Localtable < Formula
     (bin/"localtable").write <<~BASH
       #!/bin/bash
       set -euo pipefail
-      cd "#{libexec}"
       root="$HOME/Library/Application Support/LocalTable"
       usage() {
         echo "LocalTable #{version} for Excel on Mac"
@@ -61,21 +64,21 @@ class Localtable < Formula
       }
       if [[ "${1:-}" == "third-reader" ]]; then
         shift
-        exec /usr/bin/python3 -I -B Pane/setup_third_reader.py "$@"
+        exec /usr/bin/python3 -I -B "#{libexec}/Pane/setup_third_reader.py" "$@"
       fi
       if [[ $# -gt 1 ]]; then
         usage >&2
         exit 2
       fi
       case "${1:-}" in
-        install) exec "./Install Sidebar.command" ;;
-        remove) exec "./Remove Sidebar.command" ;;
+        install) exec "#{libexec}/Install Sidebar.command" ;;
+        remove) exec "#{libexec}/Remove Sidebar.command" ;;
         check)
           if [[ ! -f "$root/.localtable-install" ]]; then
             echo "Run localtable install first." >&2
             exit 1
           fi
-          exec /usr/bin/python3 -I -B Pane/check_install.py "$root" ;;
+          exec /usr/bin/python3 -I -B "#{libexec}/Pane/check_install.py" "$root" ;;
         --version|-v) echo "LocalTable #{version}" ;;
         --help|-h|"") usage ;;
         *) usage >&2; exit 2 ;;
@@ -97,6 +100,9 @@ class Localtable < Formula
   test do
     assert_equal "LocalTable #{version}", shell_output("#{bin}/localtable --version").strip
     assert_match "localtable install", shell_output("#{bin}/localtable check 2>&1", 1)
+    assert_match "en_PP-OCRv5_rec_mobile.onnx", shell_output("#{bin}/localtable third-reader --sources")
+    assert_path_exists libexec/"Pane/manifest.xml.in"
+    assert_path_exists libexec/"dist/pane/stage/public/office/index.js"
     system "/usr/bin/python3", "-I", "-B", libexec/"dist/pane/stage/second_reader.py", "--self-test"
     input = '{"numbers":"automatic","cells":[["Milan","1250","40%"]]}'
     data = pipe_output("#{libexec}/dist/pane/stage/bin/LocalTableOCR convert", input, 0)
