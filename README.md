@@ -2,7 +2,7 @@
 
 [LocalTable](https://github.com/gioguidi/LocalTable) imports screenshots, copied tables, and PDFs from the Excel sidebar. Table recognition runs on your Mac.
 
-**Requirements** · Apple silicon, macOS 26+, Excel for Mac with ExcelApi 1.16 and local add-ins enabled, Apple developer tools with Swift 6.2+, and arm64 Python 3.9 at `/usr/bin/python3`. [Check your setup](https://github.com/gioguidi/LocalTable/blob/main/docs/INSTALL.md#dependencies).
+**Requirements** · Apple silicon, macOS 26+, Excel for Mac with ExcelApi 1.16 and local add-ins enabled, and Apple developer tools with Swift 6.2+. Homebrew installs Python 3.13 for the sidebar. [Check your setup](https://github.com/gioguidi/LocalTable/blob/main/docs/INSTALL.md#dependencies).
 
 ## Install
 
@@ -12,7 +12,7 @@ Save your work, quit Excel, and run this in Terminal.
 brew install gioguidi/tap/localtable && localtable install
 ```
 
-Homebrew fetches the [formula](Formula/localtable.rb) and builds the Swift worker from the tagged release. It verifies the source, Office.js, OCR libraries, and English model against pinned checksums. The first build requires an internet connection. No prebuilt installer is hosted here.
+The first command downloads the tagged source, Office.js, the OCR libraries, and the English recognition model. The [formula](Formula/localtable.rb) verifies their checksums, checks the release signature against a pinned public key, and checks the source files against the signed manifest before building the Swift worker. The first build needs an internet connection. Recognition runs offline.
 
 The second command registers the sidebar and per-user login helper. If prompted, approve the LocalTable certificate for `localhost` in your login keychain. Wait for **LocalTable is ready**, then open Excel and choose **Home → LocalTable**. If the button is missing, load it once from **Home → Add-ins**.
 
@@ -23,12 +23,12 @@ Select **C3** in a blank worksheet and choose **Try a sample table → Insert ta
 | Task | Command |
 | --- | --- |
 | Show the packaged version | `localtable --version` |
-| Test your registered helper with the bundled example | `localtable check` |
+| Verify installed files, Excel registration, and recognition on a bundled example | `localtable check` |
 | Inspect the optional reader’s downloads | `localtable third-reader --sources` |
 | Enable local PP-OCRv5 checks | `localtable third-reader --install` |
 | Return to the two default readers | `localtable third-reader --disable` |
 
-The third reader downloads additional verified files during setup. It is optional. See [how the checks work](https://github.com/gioguidi/LocalTable/blob/main/docs/DEVELOPMENT.md).
+The optional third reader checks disputed cells. Its setup downloads a model, a license, and two Python wheels. For offline setup, download the files listed by `localtable third-reader --sources` ahead of time and run `localtable third-reader --install --offline "/path/to/files"`. See [how the checks work](https://github.com/gioguidi/LocalTable/blob/main/docs/DEVELOPMENT.md).
 
 ## Update
 
@@ -39,7 +39,9 @@ brew update
 brew upgrade gioguidi/tap/localtable && localtable install
 ```
 
-If you already installed the sidebar from source, the same installation command updates that copy and reuses its existing identity. No prior removal is required.
+Version 1.5.0 moves the helper to Python 3.13. If you previously set up the optional reader in 1.4.x, the sidebar installer also updates its dependencies and preserves your enabled or disabled setting. For an offline migration, prepare the files listed by the updated `localtable third-reader --sources` and use `localtable install --offline "/path/to/files"` for the registration step. Homebrew still needs the formula and build resources.
+
+The same registration command can update a sidebar installed from source. You can leave that installation in place.
 
 ## Uninstall
 

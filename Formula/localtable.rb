@@ -1,12 +1,13 @@
 class Localtable < Formula
   desc "Import screenshots, copied tables, and PDFs into Excel for Mac with local OCR"
   homepage "https://github.com/gioguidi/LocalTable"
-  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.4.1.tar.gz"
-  sha256 "1f3b1565aa99fcb05739f4b5cd1470d358849154fbb2e4c4f1481c40fccf07ed"
+  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.5.0.tar.gz"
+  sha256 "f425d35832f137fa09e8b291dc903ec02bb41bb98be5a040db418d0617a38981"
   license "MIT"
 
   depends_on arch: :arm64
   depends_on macos: :tahoe
+  depends_on "python@3.13"
 
   resource "office-js" do
     url "https://registry.npmjs.org/@microsoft/office-js/-/office-js-2.0.0.tgz"
@@ -14,13 +15,13 @@ class Localtable < Formula
   end
 
   resource "pillow" do
-    url "https://files.pythonhosted.org/packages/b5/a9/5749930caf674695867eb56a581e78eb5f524b7583ff10b01b6e5048acb3/pillow-11.3.0-cp39-cp39-macosx_11_0_arm64.whl"
-    sha256 "7aee118e30a4cf54fdd873bd3a29de51e29105ab11f9aad8c32123f58c8f8081"
+    url "https://files.pythonhosted.org/packages/98/c8/ccede3dcc4f274b80fb49199eed1ef34ba05566c8b71976b9d1f111da2e3/pillow-13.0.0-cp313-cp313-macosx_11_0_arm64.whl"
+    sha256 "f11a3c1358bb3c68012a7b1f41b223c3db9f7bfde90b481df028cfe1c3363313"
   end
 
   resource "tesserocr" do
-    url "https://files.pythonhosted.org/packages/fe/6e/4745cc865eed71975fdafeaa6fb73ee82a7a53e700e5a2580f2cc0600904/tesserocr-2.12.0-cp39-cp39-macosx_15_0_arm64.whl"
-    sha256 "ff36296a7e8f3a65694ce7680561c61363033cfb1f3fd1561cbb91bb17d4be5f"
+    url "https://files.pythonhosted.org/packages/07/ca/2108ae8a173048080bf0e282d72c94faa58e81466320757b3988b1272981/tesserocr-2.13.0-cp313-cp313-macosx_15_0_arm64.whl"
+    sha256 "99ab3cca8197b15a5bea31bd1bcabf60577f7ec5252c20b0a7eb7ffbcd72a1c3"
   end
 
   resource "english" do
@@ -29,6 +30,22 @@ class Localtable < Formula
   end
 
   def install
+    # Authenticate the release before running its verifier or changing the source.
+    key = buildpath/"release/signing.pub"
+    pin = "1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da"
+    odie "Unexpected LocalTable release key" if key.sha256 != pin
+
+    manifest = buildpath/"release/source.sha256"
+    Dir.mktmpdir("localtable-signature", HOMEBREW_TEMP) do |dir|
+      signature = File.join(dir, "signature.der")
+      system "/usr/bin/openssl", "base64", "-d", "-in", "#{manifest}.sig", "-out", signature
+      system "/usr/bin/openssl", "dgst", "-sha256", "-verify", key, "-signature", signature, manifest
+    end
+    system "/usr/bin/shasum", "-a", "256", "-c", "--quiet", manifest
+    python = formula_opt_bin("python@3.13")/"python3.13"
+    ENV["LOCALTABLE_PYTHON"] = python.to_s
+    system "./script/verify_source.sh"
+
     # Feed the upstream verifier the original archives, including the wheel metadata.
     cache = buildpath/".build/ocr-cache"
     cache.mkpath
@@ -46,8 +63,8 @@ class Localtable < Formula
     system "./Pane/stage.sh"
 
     (libexec/"dist/pane").install "dist/pane/stage"
-    helpers = %w[configure.py installer.py registration.py manifest.xml.in new_certificate.sh check_install.py
-                 setup_third_reader.py]
+    helpers = %w[python.sh integrity.py configure.py installer.py registration.py manifest.xml.in
+                 new_certificate.sh check_install.py setup_third_reader.py]
     (libexec/"Pane").install helpers.map { |file| "Pane/#{file}" }
     libexec.install "Install Sidebar.command", "Remove Sidebar.command"
     doc.install "THIRD_PARTY_NOTICES.md", "docs/INSTALL.md"
@@ -56,30 +73,38 @@ class Localtable < Formula
     (bin/"localtable").write <<~BASH
       #!/bin/bash
       set -euo pipefail
+      export LOCALTABLE_PYTHON="#{python}"
       root="$HOME/Library/Application Support/LocalTable"
       usage() {
         echo "LocalTable #{version} for Excel on Mac"
-        echo "Usage: localtable install | check | remove | third-reader [options] | --version"
+        echo "Usage: localtable install [--offline DIR] | check | remove | third-reader [options] | --version"
         echo "Quit Excel before install or remove. Run install again after brew upgrade."
-        echo "Third reader options: --install, --disable, --sources, --help"
+        echo "Third reader options: --install [--offline DIR], --disable, --sources, --help"
       }
-      if [[ "${1:-}" == "third-reader" ]]; then
-        shift
-        exec /usr/bin/python3 -I -B "#{libexec}/Pane/setup_third_reader.py" "$@"
-      fi
+      case "${1:-}" in
+        install)
+          shift
+          if [[ $# -ne 0 && ( $# -ne 2 || "$1" != "--offline" || -z "$2" ) ]]; then
+            usage >&2
+            exit 2
+          fi
+          exec "$LOCALTABLE_PYTHON" -I -B -S "#{libexec}/Pane/installer.py" install "$@" ;;
+        third-reader)
+          shift
+          exec "$LOCALTABLE_PYTHON" -I -B -S "#{libexec}/Pane/setup_third_reader.py" "$@" ;;
+      esac
       if [[ $# -gt 1 ]]; then
         usage >&2
         exit 2
       fi
       case "${1:-}" in
-        install) exec "#{libexec}/Install Sidebar.command" ;;
         remove) exec "#{libexec}/Remove Sidebar.command" ;;
         check)
           if [[ ! -f "$root/.localtable-install" ]]; then
             echo "Run localtable install first." >&2
             exit 1
           fi
-          exec /usr/bin/python3 -I -B "#{libexec}/Pane/check_install.py" "$root" ;;
+          exec "$LOCALTABLE_PYTHON" -I -B -S "#{libexec}/Pane/check_install.py" "$root" ;;
         --version|-v) echo "LocalTable #{version}" ;;
         --help|-h|"") usage ;;
         *) usage >&2; exit 2 ;;
@@ -104,10 +129,15 @@ class Localtable < Formula
     assert_match "en_PP-OCRv5_rec_mobile.onnx", shell_output("#{bin}/localtable third-reader --sources")
     assert_path_exists libexec/"Pane/manifest.xml.in"
     assert_path_exists libexec/"Pane/installer.py"
+    assert_path_exists libexec/"Pane/python.sh"
+    assert_path_exists libexec/"Pane/integrity.py"
     assert_path_exists libexec/"Pane/registration.py"
     assert_path_exists libexec/"dist/pane/stage/public/validation.js"
     assert_path_exists libexec/"dist/pane/stage/public/office/index.js"
-    system "/usr/bin/python3", "-I", "-B", libexec/"dist/pane/stage/second_reader.py", "--self-test"
+    assert_match "install [--offline DIR]", shell_output("#{bin}/localtable install --offline 2>&1", 2)
+    python = formula_opt_bin("python@3.13")/"python3.13"
+    system python, "-I", "-B", "-S", libexec/"Pane/integrity.py", "verify", libexec/"dist/pane/stage"
+    system python, "-I", "-B", "-S", libexec/"dist/pane/stage/second_reader.py", "--self-test"
     input = '{"numbers":"automatic","cells":[["Milan","1250","40%"]]}'
     data = pipe_output("#{libexec}/dist/pane/stage/bin/LocalTableOCR convert", input, 0)
     assert_equal [["Milan", 1250, 0.4]], JSON.parse(data).fetch("values")
