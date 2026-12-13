@@ -4,6 +4,7 @@ class Localtable < Formula
   url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.5.0.tar.gz"
   sha256 "f425d35832f137fa09e8b291dc903ec02bb41bb98be5a040db418d0617a38981"
   license "MIT"
+  revision 2
 
   depends_on arch: :arm64
   depends_on macos: :tahoe
@@ -44,30 +45,52 @@ class Localtable < Formula
     system "/usr/bin/shasum", "-a", "256", "-c", "--quiet", manifest
     python = formula_opt_bin("python@3.13")/"python3.13"
     ENV["LOCALTABLE_PYTHON"] = python.to_s
-    system "./script/verify_source.sh"
+    # Homebrew puts its own .brew_home beside the extracted release. Verify
+    # and build a clean copy, keeping all other entries in the inventory.
+    source = buildpath.children.reject { |entry| entry.basename.to_s == ".brew_home" }
+    mkdir "verified-source" do
+      cp_r source, "."
+      system "./script/verify_source.sh"
 
-    # Feed the upstream verifier the original archives, including the wheel metadata.
-    cache = buildpath/".build/ocr-cache"
-    cache.mkpath
-    resources.each do |item|
-      filename = File.basename(item.url)
-      if item.name == "office-js"
-        cp item.cached_download, cache.parent/filename
-      else
-        cp item.cached_download, cache/filename
+      # Feed the upstream verifier the original archives, including the wheel metadata.
+      cache = Pathname.pwd/".build/ocr-cache"
+      cache.mkpath
+      resources.each do |item|
+        filename = File.basename(item.url)
+        if item.name == "office-js"
+          cp item.cached_download, cache.parent/filename
+        else
+          cp item.cached_download, cache/filename
+        end
       end
+
+      # Keep SwiftPM's build configuration and --show-bin-path in sync.
+      inreplace "Pane/stage.sh", "xcrun swift build", "xcrun swift build #{std_swift_args.join(" ")}"
+      system "./Pane/stage.sh"
+
+      # Homebrew relocates Mach-O library IDs after installation. Set those
+      # exact IDs here so the inventory hashes the final signed libraries.
+      stage = Pathname.pwd/"dist/pane/stage"
+      stage.glob("ocr-vendor/*/.dylibs/*.dylib").each do |library|
+        identifier = opt_libexec/"dist/pane/stage"/library.relative_path_from(stage)
+        # The pinned JPEG library links only libSystem. Drop the wheel
+        # builder's unused Cellar search path before Homebrew rewrites it.
+        if library.basename.to_s == "libjpeg.8.3.2.dylib"
+          system "/usr/bin/install_name_tool", "-delete_rpath", "/opt/homebrew/Cellar/jpeg-turbo/3.2.1/lib", library
+        end
+        system "/usr/bin/install_name_tool", "-id", identifier, library
+        system "/usr/bin/codesign", "--force", "--sign", "-", library
+      end
+      (stage/"release-manifest.json").unlink
+      system python, "-I", "-B", "-S", "Pane/integrity.py", "create", stage
+
+      (libexec/"dist/pane").install "dist/pane/stage"
+      helpers = %w[python.sh integrity.py configure.py installer.py registration.py manifest.xml.in
+                   new_certificate.sh check_install.py setup_third_reader.py]
+      (libexec/"Pane").install helpers.map { |file| "Pane/#{file}" }
+      libexec.install "Install Sidebar.command", "Remove Sidebar.command"
+      doc.install "THIRD_PARTY_NOTICES.md", "docs/INSTALL.md"
     end
-
-    # Keep SwiftPM's build configuration and --show-bin-path in sync.
-    inreplace "Pane/stage.sh", "xcrun swift build", "xcrun swift build #{std_swift_args.join(" ")}"
-    system "./Pane/stage.sh"
-
-    (libexec/"dist/pane").install "dist/pane/stage"
-    helpers = %w[python.sh integrity.py configure.py installer.py registration.py manifest.xml.in
-                 new_certificate.sh check_install.py setup_third_reader.py]
-    (libexec/"Pane").install helpers.map { |file| "Pane/#{file}" }
-    libexec.install "Install Sidebar.command", "Remove Sidebar.command"
-    doc.install "THIRD_PARTY_NOTICES.md", "docs/INSTALL.md"
 
     # Keychain trust, clipboard access and the user's Excel profile are outside the brew build.
     (bin/"localtable").write <<~BASH
