@@ -1,8 +1,8 @@
 class Localtable < Formula
   desc "Import screenshots, copied tables, and PDFs into Excel for Mac with local OCR"
   homepage "https://github.com/gioguidi/LocalTable"
-  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.4.0.tar.gz"
-  sha256 "f9304ee3a61dcef4f7fc7a0b4e59bb8aec173bda7af9f95550396f054bdb6045"
+  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.4.1.tar.gz"
+  sha256 "1f3b1565aa99fcb05739f4b5cd1470d358849154fbb2e4c4f1481c40fccf07ed"
   license "MIT"
 
   depends_on arch: :arm64
@@ -46,7 +46,8 @@ class Localtable < Formula
     system "./Pane/stage.sh"
 
     (libexec/"dist/pane").install "dist/pane/stage"
-    helpers = %w[configure.py manifest.xml.in new_certificate.sh check_install.py setup_third_reader.py]
+    helpers = %w[configure.py installer.py registration.py manifest.xml.in new_certificate.sh check_install.py
+                 setup_third_reader.py]
     (libexec/"Pane").install helpers.map { |file| "Pane/#{file}" }
     libexec.install "Install Sidebar.command", "Remove Sidebar.command"
     doc.install "THIRD_PARTY_NOTICES.md", "docs/INSTALL.md"
@@ -102,6 +103,9 @@ class Localtable < Formula
     assert_match "localtable install", shell_output("#{bin}/localtable check 2>&1", 1)
     assert_match "en_PP-OCRv5_rec_mobile.onnx", shell_output("#{bin}/localtable third-reader --sources")
     assert_path_exists libexec/"Pane/manifest.xml.in"
+    assert_path_exists libexec/"Pane/installer.py"
+    assert_path_exists libexec/"Pane/registration.py"
+    assert_path_exists libexec/"dist/pane/stage/public/validation.js"
     assert_path_exists libexec/"dist/pane/stage/public/office/index.js"
     system "/usr/bin/python3", "-I", "-B", libexec/"dist/pane/stage/second_reader.py", "--self-test"
     input = '{"numbers":"automatic","cells":[["Milan","1250","40%"]]}'
