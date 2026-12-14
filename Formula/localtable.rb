@@ -1,8 +1,8 @@
 class Localtable < Formula
   desc "Import screenshots, copied tables, and PDFs into Excel for Mac with local OCR"
   homepage "https://github.com/gioguidi/LocalTable"
-  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.6.0.tar.gz"
-  sha256 "2473671f17350c152512cc332bf0ce3a966630fd46e69e59c71229fa2cce737a"
+  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.6.1.tar.gz"
+  sha256 "2a91cecb9fb62139eec1ccd1c5f1f851f341035a7563bb8559874ef005c9cfa2"
   license "MIT"
 
   depends_on arch: :arm64
@@ -85,7 +85,7 @@ class Localtable < Formula
 
       (libexec/"dist/pane").install "dist/pane/stage"
       helpers = %w[python.sh integrity.py configure.py installer.py registration.py manifest.xml.in
-                   new_certificate.sh check_install.py setup_third_reader.py]
+                   new_certificate.sh check_install.py setup_third_reader.py third_integrity.py]
       (libexec/"Pane").install helpers.map { |file| "Pane/#{file}" }
       libexec.install "Install Sidebar.command", "Remove Sidebar.command"
       doc.install "THIRD_PARTY_NOTICES.md", "docs/INSTALL.md"
@@ -153,7 +153,10 @@ class Localtable < Formula
     assert_path_exists libexec/"Pane/installer.py"
     assert_path_exists libexec/"Pane/python.sh"
     assert_path_exists libexec/"Pane/integrity.py"
+    assert_path_exists libexec/"Pane/third_integrity.py"
     assert_path_exists libexec/"Pane/registration.py"
+    assert_path_exists libexec/"dist/pane/stage/third_integrity.py"
+    assert_match "LocalTable v#{version}</small>", (libexec/"dist/pane/stage/public/taskpane.html").read
     assert_path_exists libexec/"dist/pane/stage/public/validation.js"
     assert_path_exists libexec/"dist/pane/stage/public/office/index.js"
     assert_match "install [--offline DIR]", shell_output("#{bin}/localtable install --offline 2>&1", 2)

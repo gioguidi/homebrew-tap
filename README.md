@@ -23,7 +23,7 @@ Select **C3** in a blank worksheet and choose **Try a sample table → Insert ta
 | Task | Command |
 | --- | --- |
 | Show the packaged version | `localtable --version` |
-| Verify installed files, Excel registration, and recognition on a bundled example | `localtable check` |
+| Verify the sidebar version, Excel registration, optional reader files, and recognition on a bundled example | `localtable check` |
 | Inspect the optional reader’s downloads | `localtable third-reader --sources` |
 | Enable local PP-OCRv5 checks | `localtable third-reader --install` |
 | Return to the two default readers | `localtable third-reader --disable` |
@@ -39,7 +39,7 @@ brew update
 brew upgrade gioguidi/tap/localtable && localtable install
 ```
 
-LocalTable 1.6.0 uses the same Python 3.13 helper dependencies as 1.5.0. If you previously set up the optional reader in 1.4.x, the sidebar installer also updates its dependencies and preserves your enabled or disabled setting. For an offline migration, prepare the files listed by the updated `localtable third-reader --sources` and use `localtable install --offline "/path/to/files"` for the registration step. Homebrew still needs the formula and build resources.
+Check the version below **Insert table** at the bottom of the Excel sidebar. LocalTable 1.6.1 uses the same Python 3.13 helper dependencies as 1.5.0 and 1.6.0. If you previously set up the optional reader in 1.4.x, the sidebar installer also updates its dependencies and preserves your enabled or disabled setting. For an offline migration, prepare the files listed by the updated `localtable third-reader --sources` and use `localtable install --offline "/path/to/files"` for the registration step. Homebrew still needs the formula and build resources.
 
 The same registration command can update a sidebar installed from source. You can leave that installation in place.
 
