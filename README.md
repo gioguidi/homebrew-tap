@@ -39,7 +39,7 @@ brew update
 brew upgrade gioguidi/tap/localtable && localtable install
 ```
 
-Check the version below **Insert table** at the bottom of the Excel sidebar. LocalTable 1.7.0 adds scan progress and more checks for financial imports. It uses the same Python 3.13 dependencies as 1.5.x and 1.6.x. If you previously set up the optional reader in 1.4.x, the sidebar installer also updates its dependencies and preserves your enabled or disabled setting. For an offline migration, prepare the files listed by the updated `localtable third-reader --sources` and use `localtable install --offline "/path/to/files"` for the registration step. Homebrew still needs the formula and build resources.
+Check the version below **Insert table** at the bottom of the Excel sidebar. LocalTable 1.7.1 improves recognition of grouped quantities and preserves number formats in General cells. It uses the same Python 3.13 dependencies as 1.7.0. If you previously set up the optional reader in 1.4.x, the sidebar installer also updates its dependencies and preserves your enabled or disabled setting. For an offline migration, prepare the files listed by the updated `localtable third-reader --sources` and use `localtable install --offline "/path/to/files"` for the registration step. Homebrew still needs the formula and build resources.
 
 The same registration command can update a sidebar installed from source. You can leave that installation in place.
 
