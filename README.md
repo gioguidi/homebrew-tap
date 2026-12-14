@@ -39,7 +39,7 @@ brew update
 brew upgrade gioguidi/tap/localtable && localtable install
 ```
 
-Version 1.5.0 moves the helper to Python 3.13. If you previously set up the optional reader in 1.4.x, the sidebar installer also updates its dependencies and preserves your enabled or disabled setting. For an offline migration, prepare the files listed by the updated `localtable third-reader --sources` and use `localtable install --offline "/path/to/files"` for the registration step. Homebrew still needs the formula and build resources.
+LocalTable 1.6.0 uses the same Python 3.13 helper dependencies as 1.5.0. If you previously set up the optional reader in 1.4.x, the sidebar installer also updates its dependencies and preserves your enabled or disabled setting. For an offline migration, prepare the files listed by the updated `localtable third-reader --sources` and use `localtable install --offline "/path/to/files"` for the registration step. Homebrew still needs the formula and build resources.
 
 The same registration command can update a sidebar installed from source. You can leave that installation in place.
 
