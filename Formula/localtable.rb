@@ -1,8 +1,8 @@
 class Localtable < Formula
   desc "Import screenshots, copied tables, and PDFs into Excel for Mac with local OCR"
   homepage "https://github.com/gioguidi/LocalTable"
-  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.6.1.tar.gz"
-  sha256 "2a91cecb9fb62139eec1ccd1c5f1f851f341035a7563bb8559874ef005c9cfa2"
+  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.7.0.tar.gz"
+  sha256 "686c887d40045fbaad0491d835f88f3e309c254e47e1bc9416fe3641374426af"
   license "MIT"
 
   depends_on arch: :arm64
