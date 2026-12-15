@@ -22,6 +22,7 @@ Select **C3** in a blank worksheet and choose **Try a sample table → Insert ta
 
 | Task | Command |
 | --- | --- |
+| Check this Mac and package without registering the sidebar | `localtable install --check` |
 | Show the packaged version | `localtable --version` |
 | Verify the sidebar version, Excel registration, optional reader files, and recognition on a bundled example | `localtable check` |
 | Inspect the optional reader’s downloads | `localtable third-reader --sources` |

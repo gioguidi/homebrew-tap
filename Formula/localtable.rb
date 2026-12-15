@@ -1,8 +1,8 @@
 class Localtable < Formula
   desc "Import screenshots, copied tables, and PDFs into Excel for Mac with local OCR"
   homepage "https://github.com/gioguidi/LocalTable"
-  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.8.1.tar.gz"
-  sha256 "05c3e18275edad2cdd62caab53854426a9560389fb9b1c46bbb0e21fa01f05d4"
+  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.9.0.tar.gz"
+  sha256 "13b03b058aa9f4b301849fb411366c28228cb1d14062e3c6326f2404921e31c7"
   license "MIT"
 
   depends_on arch: :arm64
@@ -99,14 +99,15 @@ class Localtable < Formula
       root="$HOME/Library/Application Support/LocalTable"
       usage() {
         echo "LocalTable #{version} for Excel on Mac"
-        echo "Usage: localtable install [--offline DIR] | check | remove | third-reader [options] | --version"
+        echo "Usage: localtable install [--offline DIR] | install --check | check | remove | third-reader [options] | --version"
         echo "Quit Excel before install or remove. Run install again after brew upgrade."
         echo "Third reader options: --install [--offline DIR], --disable, --sources, --help"
       }
       case "${1:-}" in
         install)
           shift
-          if [[ $# -ne 0 && ( $# -ne 2 || "$1" != "--offline" || -z "$2" ) ]]; then
+          if [[ $# -ne 0 && ( $# -ne 1 || "$1" != "--check" ) &&
+                ( $# -ne 2 || "$1" != "--offline" || -z "$2" || "$2" == "--check" ) ]]; then
             usage >&2
             exit 2
           fi
@@ -136,6 +137,7 @@ class Localtable < Formula
 
   def caveats
     <<~EOS
+      To check this Mac without changing Excel, run localtable install --check.
       Save your work, quit Excel, and run:
         localtable install
       Approve the localhost certificate if prompted. Reopen Excel and choose Home > LocalTable.
@@ -159,6 +161,8 @@ class Localtable < Formula
     assert_match "LocalTable v#{version}</small>", (libexec/"dist/pane/stage/public/taskpane.html").read
     assert_path_exists libexec/"dist/pane/stage/public/validation.js"
     assert_path_exists libexec/"dist/pane/stage/public/office/index.js"
+    assert_match "install --check", shell_output("#{bin}/localtable --help")
+    assert_match "install --check", shell_output("#{bin}/localtable install --check extra 2>&1", 2)
     assert_match "install [--offline DIR]", shell_output("#{bin}/localtable install --offline 2>&1", 2)
     python = formula_opt_bin("python@3.13")/"python3.13"
     system python, "-I", "-B", "-S", libexec/"Pane/integrity.py", "verify", libexec/"dist/pane/stage"
