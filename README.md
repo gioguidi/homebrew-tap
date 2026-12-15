@@ -18,16 +18,22 @@ The second command registers the sidebar and per-user login helper. If prompted,
 
 Select **C3** in a blank worksheet and choose **Try a sample table → Insert table**. The result should fill **C3:F7** with **40%** in **F4**. See the [visual walkthrough](https://github.com/gioguidi/LocalTable#your-first-import).
 
+For a multipage PDF, choose **Open file** and select up to 20 pages (e.g., `2, 4-6`). Turn on **Join matching tables** if the same table continues across consecutive pages with matching headers. Choose **Read pages** and check the source previews before inserting.
+
 ## Manage the sidebar
 
 | Task | Command |
 | --- | --- |
 | Check this Mac and package without registering the sidebar | `localtable install --check` |
 | Show the packaged version | `localtable --version` |
+| Diagnose a missing or unresponsive sidebar without changing the installation or scanning an image | `localtable doctor` |
+| Restore missing registration files or start an unloaded helper when recommended | `localtable repair` |
 | Verify the sidebar version, Excel registration, optional reader files, and recognition on a bundled example | `localtable check` |
 | Inspect the optional reader’s downloads | `localtable third-reader --sources` |
 | Enable local PP-OCRv5 checks | `localtable third-reader --install` |
 | Return to the two default readers | `localtable third-reader --disable` |
+
+**If the sidebar disappears**, run `localtable doctor` first. If it recommends repair, save your work, quit Excel, and run `localtable repair`. Repair leaves existing files, running helpers, and certificate trust alone. It verifies the installation before restoring missing files or starting the helper. Run `localtable check` to test recognition afterward. A failed check can diagnose local problems without applying repairs. See [diagnosis and repair](https://github.com/gioguidi/LocalTable/blob/main/docs/INSTALL.md#diagnose-and-repair).
 
 The optional third reader checks disputed cells. Its setup downloads a model, a license, and two Python wheels. For offline setup, download the files listed by `localtable third-reader --sources` ahead of time and run `localtable third-reader --install --offline "/path/to/files"`. See [how the checks work](https://github.com/gioguidi/LocalTable/blob/main/docs/DEVELOPMENT.md).
 
@@ -40,7 +46,9 @@ brew update
 brew upgrade gioguidi/tap/localtable && localtable install
 ```
 
-Check the version below **Insert table** at the bottom of the Excel sidebar. LocalTable 1.7.1 improves recognition of grouped quantities and preserves number formats in General cells. It uses the same Python 3.13 dependencies as 1.7.0. If you previously set up the optional reader in 1.4.x, the sidebar installer also updates its dependencies and preserves your enabled or disabled setting. For an offline migration, prepare the files listed by the updated `localtable third-reader --sources` and use `localtable install --offline "/path/to/files"` for the registration step. Homebrew still needs the formula and build resources.
+Check for **LocalTable v2.0.0** below **Insert table** at the bottom of the Excel sidebar. The installer reuses a current optional reader and keeps its enabled or disabled setting. Registration makes no downloads.
+
+**Upgrading an optional reader from 1.4.x?** After `brew upgrade`, prepare the files listed by `localtable third-reader --sources`. Use `localtable install --offline "/path/to/files"` for the registration step. Homebrew still needs the formula and build resources. See [offline migration](https://github.com/gioguidi/LocalTable/blob/main/docs/INSTALL.md#migrate-an-existing-third-reader).
 
 The same registration command can update a sidebar installed from source. You can leave that installation in place.
 

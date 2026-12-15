@@ -1,8 +1,8 @@
 class Localtable < Formula
   desc "Import screenshots, copied tables, and PDFs into Excel for Mac with local OCR"
   homepage "https://github.com/gioguidi/LocalTable"
-  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v1.9.0.tar.gz"
-  sha256 "13b03b058aa9f4b301849fb411366c28228cb1d14062e3c6326f2404921e31c7"
+  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v2.0.0.tar.gz"
+  sha256 "edf0dfac6612a652ac17a5fdc50adbfd5549d5339d4e74f41358f17b298d6dec"
   license "MIT"
 
   depends_on arch: :arm64
@@ -99,15 +99,17 @@ class Localtable < Formula
       root="$HOME/Library/Application Support/LocalTable"
       usage() {
         echo "LocalTable #{version} for Excel on Mac"
-        echo "Usage: localtable install [--offline DIR] | install --check | check | remove | third-reader [options] | --version"
-        echo "Quit Excel before install or remove. Run install again after brew upgrade."
+        echo "Usage: localtable install [--offline DIR] | install --check | doctor | repair | check | remove"
+        echo "       localtable third-reader [options] | --version | --help"
+        echo "Run doctor to diagnose the sidebar without changing it. Run check for a sample scan."
+        echo "Quit Excel before install, repair, or remove. Run install again after brew upgrade."
         echo "Third reader options: --install [--offline DIR], --disable, --sources, --help"
       }
       case "${1:-}" in
         install)
           shift
           if [[ $# -ne 0 && ( $# -ne 1 || "$1" != "--check" ) &&
-                ( $# -ne 2 || "$1" != "--offline" || -z "$2" || "$2" == "--check" ) ]]; then
+                ( $# -ne 2 || "$1" != "--offline" || -z "$2" || "$2" == --* ) ]]; then
             usage >&2
             exit 2
           fi
@@ -121,6 +123,8 @@ class Localtable < Formula
         exit 2
       fi
       case "${1:-}" in
+        doctor|repair)
+          exec "$LOCALTABLE_PYTHON" -I -B -S "#{libexec}/Pane/installer.py" install "--$1" ;;
         remove) exec "#{libexec}/Remove Sidebar.command" ;;
         check)
           if [[ ! -f "$root/.localtable-install" ]]; then
@@ -141,6 +145,8 @@ class Localtable < Formula
       Save your work, quit Excel, and run:
         localtable install
       Approve the localhost certificate if prompted. Reopen Excel and choose Home > LocalTable.
+      If the sidebar is missing, run localtable doctor. Use localtable repair only if suggested.
+      To test recognition with a sample picture, run localtable check.
       After a brew upgrade, rerun localtable install to update your sidebar.
       To remove the sidebar, run localtable remove before brew uninstall.
       Optional third reader: localtable third-reader --install
@@ -160,10 +166,28 @@ class Localtable < Formula
     assert_path_exists libexec/"dist/pane/stage/third_integrity.py"
     assert_match "LocalTable v#{version}</small>", (libexec/"dist/pane/stage/public/taskpane.html").read
     assert_path_exists libexec/"dist/pane/stage/public/validation.js"
+    assert_path_exists libexec/"dist/pane/stage/public/document.js"
     assert_path_exists libexec/"dist/pane/stage/public/office/index.js"
     assert_match "install --check", shell_output("#{bin}/localtable --help")
     assert_match "install --check", shell_output("#{bin}/localtable install --check extra 2>&1", 2)
     assert_match "install [--offline DIR]", shell_output("#{bin}/localtable install --offline 2>&1", 2)
+    assert_match "doctor | repair", shell_output("#{bin}/localtable --help")
+    ["doctor --repair", "repair --doctor", "repair extra", "install --doctor", "install --repair",
+     "install --offline --repair", "install --offline --doctor"].each do |args|
+      assert_match "Usage: localtable", shell_output("#{bin}/localtable #{args} 2>&1", 2)
+    end
+
+    # Stop both commands before any launchd, Keychain, or Excel integration.
+    # Neither may recover or discard an interrupted transaction.
+    pending = testpath/"mock-home/Library/Application Support/.LocalTable-setup/pending.json"
+    pending.dirname.mkpath
+    pending.dirname.chmod 0700
+    pending.write "untouched"
+    command = "HOME='#{testpath}/mock-home' #{bin}/localtable"
+    assert_match "setup is pending", shell_output("#{command} doctor 2>&1", 1)
+    assert_match "setup was interrupted", shell_output("#{command} repair 2>&1", 1)
+    assert_equal "untouched", pending.read
+
     python = formula_opt_bin("python@3.13")/"python3.13"
     system python, "-I", "-B", "-S", libexec/"Pane/integrity.py", "verify", libexec/"dist/pane/stage"
     system python, "-I", "-B", "-S", libexec/"dist/pane/stage/second_reader.py", "--self-test"
