@@ -1,8 +1,8 @@
 class Localtable < Formula
   desc "Import screenshots, copied tables, and PDFs into Excel for Mac with local OCR"
   homepage "https://github.com/gioguidi/LocalTable"
-  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v2.1.0.tar.gz"
-  sha256 "14ad3cbf32a7fe69f25dfd30457531d944e60f8195030bd1689c38470a7565a1"
+  url "https://github.com/gioguidi/LocalTable/archive/refs/tags/v2.2.0.tar.gz"
+  sha256 "854cf512b2ea32e1ff31604d10dcd92cb0b141eceb51f13710b38b5293de5616"
   license "MIT"
 
   depends_on arch: :arm64
@@ -27,6 +27,31 @@ class Localtable < Formula
   resource "english" do
     url "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/eng.traineddata"
     sha256 "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  end
+
+  resource "third-numpy" do
+    url "https://files.pythonhosted.org/packages/03/bd/a1a721ab8da5632c811caf56b7735646a440eddbbf6e57817ae1a900c9c9/numpy-2.5.5-cp313-cp313-macosx_14_0_arm64.whl"
+    sha256 "e0cf407a83118faf0463ade48a4533982f1737c7c58aac29e08855f7d9ad2977"
+  end
+
+  resource "third-ort" do
+    url "https://files.pythonhosted.org/packages/f1/0c/97eb4ac42266545d7630e8231f8cc969f5c3f144d2ee6cb568ef45f81360/onnxruntime-1.32.0-cp313-cp313-macosx_14_0_arm64.whl"
+    sha256 "27bf5dad46355a8a435c9c4e1556464d99ca834ea44e0f452909712068b8821b"
+  end
+
+  resource "third-model" do
+    url "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/en_PP-OCRv5_rec_mobile.onnx"
+    sha256 "c3461add59bb4323ecba96a492ab75e06dda42467c9e3d0c18db5d1d21924be8"
+  end
+
+  resource "third-license" do
+    url "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/release/3.2/LICENSE"
+    sha256 "3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e"
+  end
+
+  resource "table-structure" do
+    url "https://github.com/gioguidi/LocalTable/releases/download/v2.2.0/table-structure-fin-v1.1.onnx"
+    sha256 "23b91852e977fe1449c39649d898cb49500829ecb28e9e4e53f19f39aba96096"
   end
 
   def install
@@ -54,9 +79,14 @@ class Localtable < Formula
       # Feed the upstream verifier the original archives, including the wheel metadata.
       cache = Pathname.pwd/".build/ocr-cache"
       cache.mkpath
+      third = libexec/"dist/pane/third-assets"
+      third.mkpath
       resources.each do |item|
         filename = File.basename(item.url)
-        if item.name == "office-js"
+        if item.name.start_with?("third-")
+          filename = "PaddleOCR-LICENSE.txt" if item.name == "third-license"
+          cp item.cached_download, third/filename
+        elsif %w[office-js table-structure].include?(item.name)
           cp item.cached_download, cache.parent/filename
         else
           cp item.cached_download, cache/filename
@@ -149,14 +179,21 @@ class Localtable < Formula
       To test recognition with a sample picture, run localtable check.
       After a brew upgrade, rerun localtable install to update your sidebar.
       To remove the sidebar, run localtable remove before brew uninstall.
-      Optional third reader: localtable third-reader --install
+      PP-OCRv5 and table layout recognition are included.
+      Disable both with localtable third-reader --disable and re-enable with --install.
     EOS
   end
 
   test do
     assert_equal "LocalTable #{version}", shell_output("#{bin}/localtable --version").strip
     assert_match "localtable install", shell_output("#{bin}/localtable check 2>&1", 1)
-    assert_match "en_PP-OCRv5_rec_mobile.onnx", shell_output("#{bin}/localtable third-reader --sources")
+    assets = shell_output("#{bin}/localtable third-reader --sources").lines.map(&:chomp)
+    assert_path_exists libexec/"dist/pane/stage/table-structure-fin-v1.1.onnx"
+    assert_path_exists libexec/"dist/pane/stage/ocr-vendor/licenses/TableTransformer-MIT.txt"
+    assert_includes assets, "en_PP-OCRv5_rec_mobile.onnx"
+    assets.each_slice(3) do |name, _, pin|
+      assert_equal pin, (libexec/"dist/pane/third-assets"/name).sha256
+    end
     assert_path_exists libexec/"Pane/manifest.xml.in"
     assert_path_exists libexec/"Pane/installer.py"
     assert_path_exists libexec/"Pane/python.sh"
