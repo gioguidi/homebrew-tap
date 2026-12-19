@@ -29,12 +29,12 @@ class Localtable < Formula
     sha256 "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
   end
 
-  resource "third-numpy" do
+  resource "numpy" do
     url "https://files.pythonhosted.org/packages/03/bd/a1a721ab8da5632c811caf56b7735646a440eddbbf6e57817ae1a900c9c9/numpy-2.5.5-cp313-cp313-macosx_14_0_arm64.whl"
     sha256 "e0cf407a83118faf0463ade48a4533982f1737c7c58aac29e08855f7d9ad2977"
   end
 
-  resource "third-ort" do
+  resource "onnxruntime" do
     url "https://files.pythonhosted.org/packages/f1/0c/97eb4ac42266545d7630e8231f8cc969f5c3f144d2ee6cb568ef45f81360/onnxruntime-1.32.0-cp313-cp313-macosx_14_0_arm64.whl"
     sha256 "27bf5dad46355a8a435c9c4e1556464d99ca834ea44e0f452909712068b8821b"
   end
@@ -83,7 +83,7 @@ class Localtable < Formula
       third.mkpath
       resources.each do |item|
         filename = File.basename(item.url)
-        if item.name.start_with?("third-")
+        if %w[numpy onnxruntime third-model third-license].include?(item.name)
           filename = "PaddleOCR-LICENSE.txt" if item.name == "third-license"
           cp item.cached_download, third/filename
         elsif %w[office-js table-structure].include?(item.name)
